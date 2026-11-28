@@ -93,9 +93,19 @@
     </fieldset>
 
     <fieldset>
+      <legend>Your own domain (Amazon Route 53)</legend>
+      <p><label><input type="checkbox" name="domain"> Include a custom domain</label></p>
+      <p><label>Domain ending <select name="tld"></select></label></p>
+      <p><output id="domainNote"></output></p>
+      <p data-field="zones" data-label="Hosted zones (one per domain)" data-max="30" data-step="1"></p>
+      <p data-field="dnsQueries" data-label="Chargeable DNS queries per month (alias records pointing to CloudFront are free)" data-max="10000000" data-step="10000"></p>
+      <p>The HTTPS certificate costs nothing when AWS Certificate Manager issues it for use with integrated AWS services. AWS's price list does not include .com.my, so check a Malaysian registrar for that ending. Tax is not included.</p>
+    </fieldset>
+
+    <fieldset>
       <legend>Login and other costs</legend>
       <p><label>Cognito plan <select name="cognitoTier"><option value="lite">Lite</option><option value="essentials">Essentials</option><option value="plus">Plus</option></select></label></p>
-      <p data-field="otherUsd" data-label="Other fixed costs per month (USD): domain, logs, support" data-max="10000" data-step="10"></p>
+      <p data-field="otherUsd" data-label="Other fixed costs per month (USD): logs, support" data-max="10000" data-step="10"></p>
     </fieldset>
   </form>
 
@@ -117,7 +127,7 @@
 
   <h2>Not included</h2>
   <ul>
-    <li>CloudWatch logs, WebSocket messaging, NAT gateway, backups, support plans, domain names and tax (add them under other costs).</li>
+    <li>CloudWatch logs, WebSocket messaging, NAT gateway, backups, support plans and tax (add them under other costs).</li>
     <li>EC2 savings plans, reserved or spot pricing.</li>
     <li>Gemini cache storage fees, and model vendors' search or code execution tool fees.</li>
     <li>Free model usage tiers.</li>

@@ -1,7 +1,7 @@
 // Page wiring and graphs. Deliberately unstyled: plain HTML and basic SVG.
 (function () {
   const { MODELS, AWS, SOURCES, CHECKED } = window.PRICES
-  const { DEFAULTS, modelPrice, estimateTokens, aiCost, totalCost } = window.CALC
+  const { DEFAULTS, modelPrice, estimateTokens, aiCost, domainCost, totalCost } = window.CALC
   const form = document.getElementById('form')
   const $ = id => document.getElementById(id)
   const now = new Date()
@@ -32,6 +32,9 @@
   }
   for (const [type, rate] of Object.entries(AWS.ec2)) {
     form.elements.instance.append(new Option(`${type} (USD ${rate} per hour)`, type))
+  }
+  for (const [tld, price] of Object.entries(AWS.domainYear)) {
+    form.elements.tld.append(new Option(`.${tld} (USD ${price} per year)`, tld))
   }
   $('checked').textContent = CHECKED
   $('sources').innerHTML = SOURCES.map(([n, u]) => `<li><a href="${u}">${esc(n)}</a></li>`).join('')
@@ -159,6 +162,11 @@
     $('perUser').textContent = s.users ? usd(r.total / s.users) : 'n/a'
     $('perRequest').textContent = r.ai.requests ? usd(r.ai.total / r.ai.requests) : 'n/a'
     $('modelNote').textContent = modelNote(s)
+    const d = domainCost(s)
+    $('domainNote').textContent = s.domain
+      ? `Domain total: ${usd(d.year)} a year (registration ${usd(d.registration)}, hosted zones ${usd(d.zones)}, ` +
+        `DNS queries ${usd(d.queries)}). Registration is billed yearly; the monthly figures spread it over 12 months.`
+      : 'No domain cost included.'
 
     const sl = totalCost(s, 'serverless').total
     const ec = totalCost(s, 'ec2')
@@ -193,6 +201,7 @@
       else state[key] = value
     }
     if (!MODELS[state.model]) state.model = DEFAULTS.model
+    if (!AWS.domainYear[state.tld]) state.tld = DEFAULTS.tld
     if (!AWS.ec2[state.instance]) state.instance = DEFAULTS.instance
     if (!AWS.cognito[state.cognitoTier]) state.cognitoTier = DEFAULTS.cognitoTier
     if (!AWS.apiGateway[state.gateway]) state.gateway = DEFAULTS.gateway

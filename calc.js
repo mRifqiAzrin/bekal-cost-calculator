@@ -17,6 +17,7 @@
     instance: 't4g.medium', minInstances: 2, rpsPerInstance: 50, peakFactor: 10,
     ebsGb: 30, alb: true, lcu: 1, ipv4: 2,
     cognitoTier: 'essentials', otherUsd: 0,
+    domain: true, tld: 'com', zones: 1, dnsQueries: 0,
   }
 
   // Graduated tiers: each unit is charged at the rate of the band it falls in.
@@ -69,6 +70,15 @@
     return { items, total: items.reduce((a, i) => a + i[1], 0), requests, calls }
   }
 
+  // Yearly cost of a custom domain on Route 53. Does not depend on hosting.
+  function domainCost(s) {
+    if (!s.domain) return { registration: 0, zones: 0, queries: 0, year: 0 }
+    const registration = AWS.domainYear[s.tld]
+    const zones = tiered(s.zones, AWS.route53.zoneMonth) * 12
+    const queries = tiered(s.dnsQueries, AWS.route53.query) * 12
+    return { registration, zones, queries, year: registration + zones + queries }
+  }
+
   function awsCost(s, hosting) {
     const free = s.freeTier
     const aiRequests = s.aiPerDay * s.days
@@ -117,6 +127,14 @@
     const mau = less(s.users, free ? AWS.cognito.freeMau[s.cognitoTier] : 0)
     add('Cognito (' + s.cognitoTier + ')', tiered(mau, AWS.cognito[s.cognitoTier]), s.users, 'monthly users')
 
+    if (s.domain) {
+      const d = domainCost(s)
+      add('Domain registration .' + s.tld + ' (yearly fee / 12)', d.registration / 12, 1 / 12, 'domain-years')
+      add('Route 53 hosted zones', d.zones / 12, s.zones, 'zones')
+      add('Route 53 DNS queries', d.queries / 12, s.dnsQueries, 'queries')
+      add('HTTPS certificate (ACM public)', 0, 1, 'certificate')
+    }
+
     return { items, total: items.reduce((a, i) => a + i[1], 0), instances, apiRequests }
   }
 
@@ -127,7 +145,7 @@
     return { ai, aws, other: s.otherUsd, total: ai.total + aws.total + s.otherUsd }
   }
 
-  const api = { DEFAULTS, tiered, modelPrice, estimateTokens, aiCost, awsCost, totalCost, HOURS_PER_MONTH }
+  const api = { DEFAULTS, tiered, modelPrice, estimateTokens, aiCost, domainCost, awsCost, totalCost, HOURS_PER_MONTH }
   if (typeof module !== 'undefined') module.exports = api
   else root.CALC = api
 })(this)

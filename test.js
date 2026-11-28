@@ -1,7 +1,7 @@
 // Run with: node test.js
 const assert = require('node:assert')
 const { MODELS, AWS } = require('./prices.js')
-const { DEFAULTS, tiered, modelPrice, estimateTokens, aiCost, awsCost, totalCost } = require('./calc.js')
+const { DEFAULTS, tiered, modelPrice, estimateTokens, aiCost, domainCost, awsCost, totalCost } = require('./calc.js')
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`)
 const item = (result, name) => result.items.find(i => i[0].startsWith(name))[1]
 
@@ -48,6 +48,13 @@ assert.strictEqual(estimateTokens('a'.repeat(400), 'gpt-6-luna'), 100)
 assert.strictEqual(estimateTokens('a'.repeat(400), 'claude-sonnet-5-5'), 130)
 assert.strictEqual(estimateTokens('a'.repeat(400), 'claude-haiku-4-5'), 100)
 assert.strictEqual(estimateTokens('血液', 'gpt-6-luna'), 2)
+
+// Custom domain
+close(domainCost(DEFAULTS).year, 16 + 0.50 * 12)
+close(domainCost({ ...DEFAULTS, tld: 'my', dnsQueries: 1e6 }).year, 43 + 6 + 0.40 * 12)
+close(domainCost({ ...DEFAULTS, zones: 30 }).zones, (25 * 0.50 + 5 * 0.10) * 12)
+close(domainCost({ ...DEFAULTS, domain: false }).year, 0)
+close(totalCost(DEFAULTS, 'ec2').total - totalCost({ ...DEFAULTS, domain: false }, 'ec2').total, 22 / 12)
 
 // Every model and option gives a finite, non-negative total
 for (const id of Object.keys(MODELS)) {

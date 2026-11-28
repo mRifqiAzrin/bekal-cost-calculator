@@ -94,6 +94,13 @@
     ebsGp3Gb: 0.096,
     alb: { hour: 0.0252, lcuHour: 0.008 },
     publicIpv4Hour: 0.005,
+    // Amazon Route 53. Domain prices are USD per year (registration and renewal),
+    // before tax. Premium names can cost more. .com.my is not in AWS's list.
+    domainYear: {
+      com: 16, net: 17, org: 16, my: 43, info: 30, dev: 17, app: 20,
+      cloud: 26, io: 71, health: 96, ai: 137,
+    },
+    route53: { zoneMonth: [[25, 0.50], [INF, 0.10]], query: [[1e9, 0.40 / 1e6], [INF, 0.20 / 1e6]] },
   }
 
   const SOURCES = [
@@ -107,6 +114,9 @@
     ['AWS Lambda pricing (free tier)', 'https://aws.amazon.com/lambda/pricing/'],
     ['Amazon CloudFront pricing (free tier)', 'https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/'],
     ['Amazon Cognito pricing (free tier)', 'https://aws.amazon.com/cognito/pricing/'],
+    ['Amazon Route 53 domain registration price list (PDF)', 'https://d32ze2gidvkk54.cloudfront.net/Amazon_Route_53_Domain_Registration_Pricing_20140731.pdf'],
+    ['Amazon Route 53 pricing (hosted zones and DNS queries)', 'https://aws.amazon.com/route53/pricing/'],
+    ['AWS Certificate Manager pricing', 'https://aws.amazon.com/certificate-manager/pricing/'],
     ['Amazon EC2 pricing (free data transfer)', 'https://aws.amazon.com/ec2/pricing/on-demand/'],
   ]
 
