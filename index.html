@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BEKAL running cost calculator</title>
+</head>
+<body>
+  <h1>BEKAL running cost calculator</h1>
+  <p>Estimated monthly cost in USD of AI model usage plus AWS (Singapore region). Change any value and the figures and graphs update.</p>
+  <p>Prices are vendors' published list prices, checked on <span id="checked"></span>. Usage values are assumptions you should replace with your own. Taxes and negotiated discounts are not included.</p>
+
+  <h2>Result</h2>
+  <p><strong>Per month: <output id="month"></output></strong><br>Per year: <output id="year"></output><br>AI: <output id="aiTotal"></output> | AWS: <output id="awsTotal"></output> | Other: <output id="otherTotal"></output><br>Per active user per month: <output id="perUser"></output> | Per AI request (model cost only): <output id="perRequest"></output></p>
+  <p><output id="compare"></output></p>
+  <p><button type="button" id="reset">Reset to defaults</button> <button type="button" id="share">Copy link to this scenario</button> <output id="shared"></output></p>
+
+  <h2>How many tokens is a question?</h2>
+  <p><label for="question">Type or paste a question</label><br>
+    <textarea id="question" rows="6" cols="70">Which states are critically low on O-negative blood, and where should we run the next donation campaign?</textarea></p>
+  <p><output id="questionCount"></output></p>
+  <p><label>Tokens sent along with every question (instructions, tool definitions, chat history, data the AI looks up)
+    <input type="number" id="overhead" min="0" step="100" value="4900"></label></p>
+  <p><button type="button" id="useTokens">Use question + these as input tokens per model call</button> <output id="useResult"></output></p>
+  <p>This is a rough estimate: about 4 characters per token for English, plus about 30% for Claude 4.7 and later models. Malay, other languages, numbers and code can differ a lot. For exact counts use the model vendor's token counting tool.</p>
+
+  <form id="form" onsubmit="return false">
+    <fieldset>
+      <legend>Usage</legend>
+      <p data-field="users" data-label="Monthly active users" data-max="20000" data-step="10"></p>
+      <p data-field="aiPerDay" data-label="AI requests per day (all users)" data-max="50000" data-step="10"></p>
+      <p data-field="days" data-label="Days of use per month" data-max="31" data-step="1"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>AI model</legend>
+      <p><label>Model <select name="model"></select></label></p>
+      <p><output id="modelNote"></output></p>
+      <p data-field="callsPerRequest" data-label="Model calls per AI request (BEKAL's tool loop allows up to 4)" data-max="10" data-step="1"></p>
+      <p data-field="inputTokens" data-label="Input tokens per model call" data-max="300000" data-step="100"></p>
+      <p data-field="outputTokens" data-label="Output tokens per model call, including thinking" data-max="16000" data-step="50"></p>
+      <p data-field="cachedPct" data-label="Input read from cache (%)" data-max="100" data-step="1"></p>
+      <p data-field="writePct" data-label="Input written to cache (%)" data-max="100" data-step="1"></p>
+      <p><label><input type="checkbox" name="batch"> Use batch API pricing (not suitable for live chat)</label></p>
+      <p>Price in USD per 1 million tokens. Filled from the model's list price; you can overwrite it.</p>
+      <p><label>Input <input type="number" name="priceInput" min="0" step="any"></label>
+        <label>Cache read <input type="number" name="priceCached" min="0" step="any"></label>
+        <label>Cache write <input type="number" name="priceWrite" min="0" step="any"></label>
+        <label>Output <input type="number" name="priceOutput" min="0" step="any"></label></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hosting</legend>
+      <p><label><input type="radio" name="hosting" value="serverless"> Serverless (Lambda + API Gateway)</label>
+        <label><input type="radio" name="hosting" value="ec2"> EC2 servers</label></p>
+      <p><label><input type="checkbox" name="freeTier"> Subtract AWS monthly free allowances</label></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Data size and traffic</legend>
+      <p data-field="apiPerUser" data-label="Data API calls per user per day" data-max="500" data-step="1"></p>
+      <p data-field="responseKb" data-label="Average API response size (KB)" data-max="2000" data-step="5"></p>
+      <p data-field="pageLoads" data-label="Full page loads per user per day" data-max="50" data-step="1"></p>
+      <p data-field="pageMb" data-label="Download per full page load (MB)" data-max="30" data-step="0.1"></p>
+      <p data-field="filesPerPage" data-label="Files per page load" data-max="200" data-step="1"></p>
+      <p data-field="s3Gb" data-label="Files and datasets in S3 (GB)" data-max="10000" data-step="1"></p>
+      <p data-field="dbGb" data-label="Database size in DynamoDB (GB)" data-max="1000" data-step="1"></p>
+      <p data-field="dbReads" data-label="Database read units per API call" data-max="50" data-step="1"></p>
+      <p data-field="dbWrites" data-label="Database write units per AI request" data-max="50" data-step="1"></p>
+      <p data-field="s3GetPct" data-label="API calls that read from S3 (%)" data-max="100" data-step="1"></p>
+      <p data-field="uploads" data-label="File uploads per month" data-max="100000" data-step="100"></p>
+    </fieldset>
+
+    <fieldset id="serverless">
+      <legend>Serverless settings</legend>
+      <p><label>Processor <select name="lambdaArch"><option value="x86">x86</option><option value="arm">ARM (Graviton)</option></select></label></p>
+      <p><label>API Gateway type <select name="gateway"><option value="http">HTTP API</option><option value="rest">REST API</option></select></label></p>
+      <p data-field="memoryMb" data-label="Lambda memory (MB)" data-max="10240" data-step="128"></p>
+      <p data-field="dataMs" data-label="Average data call duration (ms)" data-max="5000" data-step="50"></p>
+      <p data-field="aiSeconds" data-label="Average AI request duration (seconds)" data-max="60" data-step="1"></p>
+    </fieldset>
+
+    <fieldset id="ec2">
+      <legend>EC2 settings (730 hours per month, on-demand)</legend>
+      <p><label>Instance type <select name="instance"></select></label></p>
+      <p data-field="minInstances" data-label="Minimum instances" data-max="20" data-step="1"></p>
+      <p data-field="rpsPerInstance" data-label="Requests per second one instance can serve (assumption: load test to confirm)" data-max="1000" data-step="5"></p>
+      <p data-field="peakFactor" data-label="Peak traffic as a multiple of the average" data-max="50" data-step="1"></p>
+      <p data-field="ebsGb" data-label="Disk per instance (GB)" data-max="2000" data-step="10"></p>
+      <p><label><input type="checkbox" name="alb"> Application load balancer</label></p>
+      <p data-field="lcu" data-label="Average load balancer capacity units" data-max="100" data-step="0.5"></p>
+      <p data-field="ipv4" data-label="Public IPv4 addresses" data-max="50" data-step="1"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Login and other costs</legend>
+      <p><label>Cognito plan <select name="cognitoTier"><option value="lite">Lite</option><option value="essentials">Essentials</option><option value="plus">Plus</option></select></label></p>
+      <p data-field="otherUsd" data-label="Other fixed costs per month (USD): domain, logs, support" data-max="10000" data-step="10"></p>
+    </fieldset>
+  </form>
+
+  <h2>Graph 1: where the money goes each month</h2>
+  <div id="breakdownChart"></div>
+
+  <h2>Graph 2: monthly total as users grow, serverless against EC2</h2>
+  <p>AI requests per day grow in proportion to users. All other settings stay as chosen above.</p>
+  <p><label>Show up to this many times today's users <select id="growth"><option>2</option><option>5</option><option selected>10</option><option>50</option><option>100</option></select></label></p>
+  <div id="growthChart"></div>
+  <details><summary>Graph 2 as a table</summary><div id="growthTable"></div></details>
+
+  <h2>Graph 3: monthly AI cost of every model, same usage</h2>
+  <p>Uses list prices. Models differ in quality and in how many tokens they need for the same text, so test before switching.</p>
+  <div id="modelChart"></div>
+
+  <h2>Line items</h2>
+  <div id="lines"></div>
+
+  <h2>Not included</h2>
+  <ul>
+    <li>CloudWatch logs, WebSocket messaging, NAT gateway, backups, support plans, domain names and tax (add them under other costs).</li>
+    <li>EC2 savings plans, reserved or spot pricing.</li>
+    <li>Gemini cache storage fees, and model vendors' search or code execution tool fees.</li>
+    <li>Free model usage tiers.</li>
+  </ul>
+
+  <h2>Price sources</h2>
+  <ul id="sources"></ul>
+
+  <script src="prices.js"></script>
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
