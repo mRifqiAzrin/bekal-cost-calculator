@@ -139,7 +139,7 @@
   function question(s) {
     const text = $('question').value
     const tokens = estimateTokens(text, s.model)
-    const words = text.trim() ? text.trim().split(/s+/).length : 0
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0
     const cost = tokens * s.priceInput / 1e6 * s.aiPerDay * s.days * s.callsPerRequest
     $('questionCount').textContent = `About ${num(tokens)} tokens on ${MODELS[s.model].name} ` +
       `(${num(text.length)} characters, ${num(words)} words). The question text alone costs about ` +
